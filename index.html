@@ -94,6 +94,16 @@
   dl div { display: grid; gap: .05rem; }
   dt { color: var(--gold); font-size: .78rem; font-weight: 500; letter-spacing: .06em; }
   dd { margin: 0; }
+  .versions { display: grid; gap: .45rem; }
+  .versions-label { color: var(--gold); font-size: .78rem; font-weight: 500; letter-spacing: .06em; }
+  .versions-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .ver {
+    min-height: 2.75rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 2px;
+    background: transparent; color: var(--muted); font: inherit; cursor: pointer;
+  }
+  .ver b { margin-right: .35rem; color: var(--gold); font-weight: 600; }
+  .ver:hover { color: var(--cream); }
+  .ver[aria-pressed="true"] { border-color: var(--gold); background: var(--table-raised); color: var(--cream); }
   .controls { display: flex; flex-wrap: wrap; gap: .6rem; }
   .btn {
     min-height: 2.75rem; padding: .35rem 1.1rem; border: 1px solid var(--gold); border-radius: 2px;
@@ -114,7 +124,7 @@
   <header class="intro">
     <p class="eyebrow">致牧師的榮休感謝卡</p>
     <h1>梁家佐牧師榮休感謝卡</h1>
-    <p class="lede">這是摺疊式 A3 感謝卡的設計，另附一款留言頁作參考。</p>
+    <p class="lede">這是摺疊式 A3 感謝卡的設計，封面有兩個版本可選，另附一款留言頁作參考。</p>
   </header>
 
   <div class="tabs" id="tabs" role="tablist" aria-label="卡片版面">
@@ -128,10 +138,10 @@
         <div class="card3d" id="card">
           <div class="leaf">
             <div class="face fold-left"><img class="right-half" src="images/zh/a-inside.jpg" alt="摺疊卡內頁右側，簽名框右下角放著聖馬太堂七十周年大合照。"></div>
-            <div class="face face-reverse"><img class="left-half" src="images/zh/a-outside.jpg" alt="摺疊卡背面，簽名框右下角放著教友在聖堂內的合照，下方是橄欖枝、獻辭和日期。"></div>
+            <div class="face face-reverse"><img class="left-half" id="back-img" src="images/zh/a-outside.jpg" alt="摺疊卡背面，簽名框右下角放著教友在聖堂內的合照，下方是橄欖枝、獻辭和日期。"></div>
           </div>
           <div class="leaf leaf-cover">
-            <div class="face"><img class="right-half" src="images/zh/a-outside.jpg" alt="卡片封面，橄欖花環圍繞著梁牧師的相片，下方是「感謝你」和牧師的稱呼。"></div>
+            <div class="face"><img class="right-half" id="cover-img" src="images/zh/a-outside.jpg" alt="卡片封面，橄欖花環圍繞著梁牧師的相片，下方是「感謝你」三字。"></div>
             <div class="face face-reverse fold-right"><img class="left-half" src="images/zh/a-inside.jpg" alt="摺疊卡內頁左側，有感謝語、聖經金句和簽名區。"></div>
           </div>
         </div>
@@ -146,6 +156,13 @@
     <aside class="facts" aria-live="polite">
       <h2 id="fact-title">摺疊卡</h2>
       <p class="summary" id="fact-summary">將 A3 紙對摺，打開方式就像傳統賀卡，內頁和背面都可以簽名。</p>
+      <div class="versions" id="versions" role="group" aria-labelledby="versions-label">
+        <span class="versions-label" id="versions-label">封面版本</span>
+        <div class="versions-row">
+          <button class="ver" id="ver-1" type="button" aria-pressed="true"><b>一</b>感謝你</button>
+          <button class="ver" id="ver-2" type="button" aria-pressed="false"><b>二</b><span lang="en">Thank you</span></button>
+        </div>
+      </div>
       <dl>
         <div><dt>完成尺寸</dt><dd id="fact-size">合上時 A4，打開時 A3</dd></div>
         <div><dt id="fact-space-label">80 人的簽名空間</dt><dd id="fact-space">每人 11 平方厘米</dd></div>
@@ -174,6 +191,11 @@
   const stage = $('stage'), card = $('card'), openBtn = $('btn-open'), flipBtn = $('btn-flip');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let current = 'folded', isOpen = false, isBack = false, autoOpen = null, lastWidth = 0;
+  const COVERS = {
+    1: { src: 'images/zh/a-outside.jpg', alt: '卡片封面，橄欖花環圍繞著梁牧師的相片，下方是「感謝你」三字。' },
+    2: { src: 'images/zh/a-outside-thankyou.jpg', alt: '卡片封面，橄欖花環圍繞著梁牧師的相片，下方是英文「Thank you」。' }
+  };
+  new Image().src = COVERS[2].src; // preload so switching versions does not flash
 
   function renderFacts() {
     const o = OPTIONS[current];
@@ -239,6 +261,7 @@
     if (focusTab) $('tab-' + id).focus();
     renderFacts();
     $('controls').hidden = id === 'reference';
+    $('versions').hidden = id === 'reference';
     layout();
     play();
   }
@@ -260,6 +283,15 @@
   });
   openBtn.addEventListener('click', () => { cancelAutoOpen(); moveTo(isOpen ? 'front' : 'open'); });
   flipBtn.addEventListener('click', () => { cancelAutoOpen(); moveTo(isBack ? 'front' : 'back'); });
+  // Cover versions: swap the outside image and turn the card to its cover so the change is visible.
+  ['1', '2'].forEach(v => $('ver-' + v).addEventListener('click', () => {
+    $('cover-img').src = COVERS[v].src;
+    $('cover-img').alt = COVERS[v].alt;
+    $('back-img').src = COVERS[v].src;
+    ['1', '2'].forEach(k => $('ver-' + k).setAttribute('aria-pressed', k === v));
+    cancelAutoOpen();
+    moveTo('front');
+  }));
   window.addEventListener('hashchange', () => {
     const id = location.hash.slice(1);
     if (OPTIONS[id] && id !== current) select(id);
